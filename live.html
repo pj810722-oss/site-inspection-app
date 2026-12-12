@@ -91,6 +91,14 @@ body.vzoom #zoomShoot{display:block;position:fixed;left:50%;bottom:16px;transfor
 /* outline turned off for now */
 body.no-outline #ovl, body.no-outline #iOvl, body.no-outline #outlineCard{display:none!important}
 body.no-outline .camBar .grp{visibility:hidden}
+#iDraw{position:absolute;left:0;top:0;touch-action:none;cursor:crosshair;z-index:2}
+#cDraw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tools button.on{background:var(--acc);color:#111}
+#sessCard.mini{padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#sessCard.mini .sc-label,#sessCard.mini .link{display:none}
+#sessCard.mini .code{font-size:16px;letter-spacing:2px}
+#sessCard.mini .sc-btns button{padding:6px 10px;font-size:13px}
+body.vzoom #zoomBtn{z-index:7}
 </style>
 </head>
 <body>
@@ -114,6 +122,7 @@ body.no-outline .camBar .grp{visibility:hidden}
   <div id="cam" class="hide">
     <video id="localVideo" playsinline muted autoplay></video>
     <div id="ovl"></div>
+    <canvas id="cDraw"></canvas>
     <div id="banner"><b id="bMain"></b><small id="bSub"></small></div>
     <span id="lvl" class="pill"></span>
     <div id="whiteFlash"></div>
@@ -139,26 +148,28 @@ body.no-outline .camBar .grp{visibility:hidden}
         <video id="remoteVideo" playsinline autoplay muted></video>
         <div class="empty" id="stageEmpty">等待客戶加入… Waiting for customer to join</div>
         <div id="iOvl"></div>
+        <canvas id="iDraw"></canvas>
         <span id="iLvl" class="pill hide"></span>
         <button id="zoomBtn" onclick="toggleZoom()" title="Enlarge video">⛶</button>
       </div>
     </div>
     <div>
-      <div class="card">
-        <div class="mut">Session code</div>
+      <div class="card" id="sessCard">
+        <div class="mut sc-label">Session code</div>
         <div class="code" id="iCode">——</div>
         <div class="link" id="iLink"></div>
-        <div class="row"><button class="pri" onclick="shareLink()">分享連結 Share</button><button onclick="copyLink()">複製 Copy</button></div>
+        <div class="row sc-btns"><button class="pri" onclick="shareLink()">分享連結 Share</button><button onclick="copyLink()">複製 Copy</button></div>
       </div>
       <div class="card">
-        <h2>指令 Prompts</h2>
-        <div class="cmds">
-          <button onclick="sendPrompt('closer')">靠近 Closer</button>
-          <button onclick="sendPrompt('back')">後退 Back</button>
-          <button onclick="sendPrompt('steady')">拿穩 Steady</button>
-          <button onclick="sendPrompt('left')">← 左 Left</button>
-          <button onclick="sendPrompt('right')">右 Right →</button>
-          <button onclick="sendPrompt('good')">很好 Good</button>
+        <h2>標示 Mark up</h2>
+        <p class="mut" style="margin:0 0 8px">在影片上畫，客戶手機會同步看到 · Draw on the video — the customer sees it live</p>
+        <div class="cmds tools">
+          <button data-tool="pen" class="on" onclick="setTool('pen')">✏️ 畫筆 Pen</button>
+          <button data-tool="circle" onclick="setTool('circle')">⭕ 圈 Circle</button>
+          <button data-tool="arrow" onclick="setTool('arrow')">➜ 箭頭 Arrow</button>
+          <button data-tool="line" onclick="setTool('line')">／ 直線 Line</button>
+          <button onclick="undoMark()">↶ 復原 Undo</button>
+          <button onclick="clearMarks()">🗑 清除 Clear</button>
         </div>
         <button class="pri" style="width:100%;margin-top:10px" id="iShoot" onclick="remoteCapture()">📸 遠端拍照 Take photo</button>
       </div>
@@ -197,8 +208,8 @@ const $=id=>document.getElementById(id);
 const OUTLINE_RATIO=120/145;
 
 const T={
- zh:{title:'線上冷氣評估',hello:'您好！技術人員會透過視訊引導您拍攝室外機的擺放位置。',intro:'請到預計放室外機的地方，把鏡頭對準那個位置，技術人員會提示您移動，並替您拍照。',privacy:'技術人員會即時看到您的鏡頭畫面，但不會錄影；只有拍下的照片會傳給技術人員。',connecting:'連線中…',connected:'已連線',notfound:'找不到這個評估連線，請向技術人員確認連結。',start:'開始',planTitle:'室外機位置',planText:'紅色標記是技術人員建議放室外機的位置，請走到那裡。',pinLabel:'這裡',openCam:'打開相機',stepLabel:'步驟 1：室外機位置',pTitle:'請對準想放室外機的位置',pSub:'技術人員會提示您移動',closer:'請靠近一點',back:'請往後退一點',left:'請往左移',right:'請往右移',steady:'請拿穩手機',good:'很好，保持不動',levelOk:'水平 ✓',levelBad:'請把手機拿直',sent:'已傳送 ✓',doneTitle:'完成，謝謝您！',doneText:'技術人員已收到照片，會再與您聯絡。',backCam:'回到相機',camErr:'無法開啟相機，請允許相機權限後重新整理。'},
- en:{title:'Online AC Inspection',hello:'Hi! Our technician will guide you by live video to photograph the outdoor unit location.',intro:'Please go to where the outdoor unit would be installed and point your camera at the spot. The technician will guide you and take the photo.',privacy:'The technician sees your camera live, but nothing is recorded; only captured photos are sent.',connecting:'Connecting…',connected:'Connected',notfound:'Session not found. Please check the link with your technician.',start:'Start',planTitle:'Outdoor unit location',planText:'The red pin shows where the technician suggests the outdoor unit. Please go there.',pinLabel:'Here',openCam:'Open camera',stepLabel:'Step 1: Outdoor unit location',pTitle:'Point the camera at the outdoor unit spot',pSub:'The technician will guide you',closer:'Please move closer',back:'Please step back',left:'Please move left',right:'Please move right',steady:'Please hold steady',good:'Great, hold still',levelOk:'Level ✓',levelBad:'Hold phone upright',sent:'Sent ✓',doneTitle:'All done, thank you!',doneText:'The technician has your photos and will be in touch.',backCam:'Back to camera',camErr:'Cannot open camera. Allow camera access and reload.'}
+ zh:{title:'線上冷氣評估',hello:'您好！技術人員會透過視訊引導您拍攝室外機的擺放位置。',intro:'請到預計放室外機的地方，把鏡頭對準那個位置，技術人員會提示您移動，並替您拍照。',privacy:'技術人員會即時看到您的鏡頭畫面，但不會錄影；只有拍下的照片會傳給技術人員。',connecting:'連線中…',connected:'已連線',notfound:'找不到這個評估連線，請向技術人員確認連結。',start:'開始',planTitle:'室外機位置',planText:'紅色標記是技術人員建議放室外機的位置，請走到那裡。',pinLabel:'這裡',openCam:'打開相機',stepLabel:'步驟 1：室外機位置',pTitle:'請對準想放室外機的位置',pSub:'技術人員會提示您移動',closer:'請靠近一點',back:'請往後退一點',left:'請往左移',right:'請往右移',steady:'請拿穩手機',good:'很好，保持不動',marked:'請看紅色標示的位置',levelOk:'水平 ✓',levelBad:'請把手機拿直',sent:'已傳送 ✓',doneTitle:'完成，謝謝您！',doneText:'技術人員已收到照片，會再與您聯絡。',backCam:'回到相機',camErr:'無法開啟相機，請允許相機權限後重新整理。'},
+ en:{title:'Online AC Inspection',hello:'Hi! Our technician will guide you by live video to photograph the outdoor unit location.',intro:'Please go to where the outdoor unit would be installed and point your camera at the spot. The technician will guide you and take the photo.',privacy:'The technician sees your camera live, but nothing is recorded; only captured photos are sent.',connecting:'Connecting…',connected:'Connected',notfound:'Session not found. Please check the link with your technician.',start:'Start',planTitle:'Outdoor unit location',planText:'The red pin shows where the technician suggests the outdoor unit. Please go there.',pinLabel:'Here',openCam:'Open camera',stepLabel:'Step 1: Outdoor unit location',pTitle:'Point the camera at the outdoor unit spot',pSub:'The technician will guide you',closer:'Please move closer',back:'Please step back',left:'Please move left',right:'Please move right',steady:'Please hold steady',good:'Great, hold still',marked:'Look at the red markings',levelOk:'Level ✓',levelBad:'Hold phone upright',sent:'Sent ✓',doneTitle:'All done, thank you!',doneText:'The technician has your photos and will be in touch.',backCam:'Back to camera',camErr:'Cannot open camera. Allow camera access and reload.'}
 };
 let lang=(navigator.language||'').startsWith('zh')?'zh':'en';
 const other=()=>lang==='zh'?'en':'zh';
@@ -240,7 +251,7 @@ function initCustomer(){
  ov.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,fx:outline.fx,fy:outline.fy};ov.setPointerCapture(e.pointerId);});
  ov.addEventListener('pointermove',e=>{if(!drag)return;const r=videoRect();outline.fx=clamp(drag.fx+(e.clientX-drag.x)/r.w,0,1);outline.fy=clamp(drag.fy+(e.clientY-drag.y)/r.h,0,1);layoutOvl();});
  ov.addEventListener('pointerup',()=>{if(drag){drag=null;syncOutline();}});
- window.addEventListener('resize',layoutOvl);
+ window.addEventListener('resize',()=>{layoutOvl();drawC();});
 }
 function setStatus(t,c){const s=$('cStatus');s.textContent=t;s.className='pill '+(c||'');}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -249,7 +260,7 @@ async function custStart(){
  window.addEventListener('deviceorientation',e=>{if(e.beta==null)return;const ok=Math.abs(e.gamma)<7&&Math.abs(e.beta-90)<25;if(ok!==levelOK){levelOK=ok;send({t:'level',ok});}const l=$('lvl');l.textContent=ok?T[lang].levelOk:T[lang].levelBad;l.className='pill '+(ok?'ok':'bad');});
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});}
  catch(e){$('cErr').textContent=T[lang].camErr;return;}
- const v=$('localVideo');v.srcObject=stream;v.onloadedmetadata=layoutOvl;
+ const v=$('localVideo');v.srcObject=stream;v.onloadedmetadata=()=>{layoutOvl();drawC();};
  const call=()=>{try{peer.call(PREFIX+ROOM,stream);}catch(e){}};
  if(conn&&conn.open)call();else{const iv=setInterval(()=>{if(conn&&conn.open){clearInterval(iv);call();}},500);}
  if(plan)showPlan();else showCam();
@@ -260,6 +271,7 @@ function showPlan(){hideAllC();$('cPlan').classList.remove('hide');renderPlan('c
 function renderPlan(boxId,imgId){if(!plan)return;const img=$(imgId);img.src=plan.img;img.classList.remove('hide');const box=$(boxId);box.querySelectorAll('.pin').forEach(n=>n.remove());if(plan.pin){const p=document.createElement('div');p.className='pin';p.style.left=plan.pin.x*100+'%';p.style.top=plan.pin.y*100+'%';p.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';box.appendChild(p);}}
 function videoRect(){// displayed video frame rect for object-fit:cover in viewport
  const v=$('localVideo'),W=innerWidth,H=innerHeight,vw=v.videoWidth||W,vh=v.videoHeight||H;const s=Math.max(W/vw,H/vh);const w=vw*s,h=vh*s;return{x:(W-w)/2,y:(H-h)/2,w,h};}
+function drawC(){const c=$('cDraw');if(!c)return;const W=innerWidth,H=innerHeight,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);const r=videoRect();drawMarks(g,cMarks,(fx,fy)=>[r.x+fx*r.w,r.y+fy*r.h],Math.max(3,r.w/180));}
 function layoutOvl(){const r=videoRect(),ov=$('ovl');const h=outline.fh*r.h,w=h*OUTLINE_RATIO;ov.style.width=w+'px';ov.style.height=h+'px';ov.style.left=(r.x+outline.fx*r.w-w/2)+'px';ov.style.top=(r.y+outline.fy*r.h-h/2)+'px';ov.innerHTML=vrfSVG(outline.view,'#fff');}
 function syncOutline(){send({t:'outline',...outline});}
 function flipView(){outline.view=outline.view==='right'?'left':'right';layoutOvl();syncOutline();}
@@ -271,16 +283,18 @@ function onCustMsg(m){
  else if(m.t==='outline'){outline.view=m.view;if(m.fh)outline.fh=m.fh;layoutOvl();}
  else if(m.t==='plan'){plan={img:m.img,pin:m.pin};if(!$('cWelcome').classList.contains('hide'))return;if(!$('cam').classList.contains('hide'))$('planBtn').classList.remove('hide');if(!$('cPlan').classList.contains('hide'))renderPlan('cPlanBox','cPlanImg');}
  else if(m.t==='pin'){if(plan){plan.pin=m.pin;renderPlan('cPlanBox','cPlanImg');}}
+ else if(m.t==='marks'){const had=cMarks.length;cMarks=m.marks;drawC();if(cMarks.length>had)showPrompt('marked',true);else if(!cMarks.length)showPrompt(null,false);}
  else if(m.t==='done'){hideAllC();$('cDone').classList.remove('hide');}
 }
 async function custCapture(){
  const v=$('localVideo');if(!v.videoWidth)return;
  const sc=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));const W=Math.round(v.videoWidth*sc),H=Math.round(v.videoHeight*sc);
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(v,0,0,W,H);
- const raw=c.toDataURL('image/jpeg',.82);
+ const raw0=c.toDataURL('image/jpeg',.82);
  const h=outline.fh*H,w=h*OUTLINE_RATIO;
+ if(cMarks.length)drawMarks(g,cMarks,(fx,fy)=>[fx*W,fy*H],Math.max(3,W/180));
  if(SHOW_OUTLINE){const img=await svgImg(vrfSVG(outline.view,'#FFD34D'));g.drawImage(img,outline.fx*W-w/2,outline.fy*H-h/2,w,h);}
- const marked=c.toDataURL('image/jpeg',.82);
+ const marked=c.toDataURL('image/jpeg',.82);const raw=cMarks.length?marked:raw0;
  send({t:'photo',marked,raw,view:outline.view,at:Date.now()});
  const f=$('whiteFlash');f.style.opacity=.8;setTimeout(()=>f.style.opacity=0,120);
  const t=$('toast');t.textContent=T[lang].sent;t.classList.remove('hide');setTimeout(()=>t.classList.add('hide'),1500);
@@ -299,13 +313,14 @@ function initInspector(){
   peer=new Peer(PREFIX+code,PEER_OPTS);
   peer.on('open',()=>{sessionStorage.setItem('oi-code',code);$('iCode').textContent=code;$('iLink').textContent=custLink(code);iStatus('等待客戶 Waiting');});
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();code=newCode();start();}else iStatus(e.type,'bad');});
-  peer.on('connection',c=>{conn=c;c.on('open',()=>{iStatus('客戶已連線 Connected','ok');if(iPlan)send({t:'plan',...iPlan});send({t:'outline',view:iOutline.view,fh:iOutline.fh});});c.on('data',onInspMsg);c.on('close',()=>iStatus('客戶離線 Disconnected','bad'));});
-  peer.on('call',call=>{call.answer();call.on('stream',s=>{const v=$('remoteVideo');v.srcObject=s;$('stageEmpty').classList.add('hide');v.onloadedmetadata=()=>{fitStage();layoutIOvl();};});});
+  peer.on('connection',c=>{conn=c;c.on('open',()=>{iStatus('客戶已連線 Connected','ok');$('sessCard').classList.add('mini');if(marks.length)send({t:'marks',marks});if(iPlan)send({t:'plan',...iPlan});send({t:'outline',view:iOutline.view,fh:iOutline.fh});});c.on('data',onInspMsg);c.on('close',()=>{iStatus('客戶離線 Disconnected','bad');$('sessCard').classList.remove('mini');});});
+  peer.on('call',call=>{call.answer();call.on('stream',s=>{const v=$('remoteVideo');v.srcObject=s;$('stageEmpty').classList.add('hide');v.onloadedmetadata=()=>{fitStage();layoutIOvl();sizeIDraw();};v.onresize=()=>{layoutIOvl();sizeIDraw();};});});
  };
  start();
  $('planFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);iPlan={img:c.toDataURL('image/jpeg',.8),pin:null};renderIPlan();send({t:'plan',...iPlan});};im.src=r.result;};r.readAsDataURL(f);};
  $('iPlanBox').addEventListener('click',e=>{if(!iPlan)return;const r=$('iPlanImg').getBoundingClientRect();iPlan.pin={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};renderIPlan();send({t:'pin',pin:iPlan.pin});});
- window.addEventListener('resize',()=>{fitStage();layoutIOvl();});
+ window.addEventListener('resize',()=>{fitStage();layoutIOvl();sizeIDraw();});
+ initDraw();
 }
 function renderIPlan(){plan=iPlan;renderPlan('iPlanBox','iPlanImg');}
 function fitStage(){const v=$('remoteVideo');if(v.videoWidth)if(!document.body.classList.contains('embed'))$('stage').style.aspectRatio=v.videoWidth+'/'+v.videoHeight;}
@@ -317,7 +332,28 @@ function onInspMsg(m){
  else if(m.t==='photo'){photos.unshift(m);renderGal();saveForReport(m);}
 }
 function saveForReport(m){const im=new Image();im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{const a=JSON.parse(localStorage.getItem('oi-photos')||'[]');a.unshift({marked:c.toDataURL('image/jpeg',.7),at:m.at,view:m.view});while(a.length>6)a.pop();localStorage.setItem('oi-photos',JSON.stringify(a));}catch(e){}};im.src=m.marked;}
-function toggleZoom(){document.body.classList.toggle('vzoom');setTimeout(layoutIOvl,50);}
+function toggleZoom(){document.body.classList.toggle('vzoom');setTimeout(()=>{layoutIOvl();sizeIDraw();},60);}
+/* ---- Mark-up drawing (shared) ---- */
+let marks=[],cMarks=[],tool='pen',cur=null;
+function drawMarks(g,list,map,lw){list.concat(cur?[cur]:[]).forEach(m=>{if(!m||!m.pts||m.pts.length<1)return;g.strokeStyle='#ff3b30';g.lineWidth=lw;g.lineCap='round';g.lineJoin='round';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=lw;
+ const P=m.pts.map(p=>map(p[0],p[1]));g.beginPath();
+ if(m.type==='pen'){P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));}
+ else{const a=P[0],b=P[P.length-1];
+  if(m.type==='circle'){g.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2+1,Math.abs(b[1]-a[1])/2+1,0,0,Math.PI*2);}
+  else{g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);if(m.type==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),L=lw*5;g.moveTo(b[0],b[1]);g.lineTo(b[0]-L*Math.cos(ang-.5),b[1]-L*Math.sin(ang-.5));g.moveTo(b[0],b[1]);g.lineTo(b[0]-L*Math.cos(ang+.5),b[1]-L*Math.sin(ang+.5));}}}
+ g.stroke();g.shadowBlur=0;});}
+function vidRectI(){const v=$('remoteVideo'),st=$('stage');const W=st.clientWidth,H=st.clientHeight;if(!v.videoWidth)return{x:0,y:0,w:W,h:H};const s=Math.min(W/v.videoWidth,H/v.videoHeight);const w=v.videoWidth*s,h=v.videoHeight*s;return{x:(W-w)/2,y:(H-h)/2,w,h};}
+function sizeIDraw(){const c=$('iDraw'),st=$('stage');if(!c)return;const d=devicePixelRatio||1;c.style.width=st.clientWidth+'px';c.style.height=st.clientHeight+'px';c.width=st.clientWidth*d;c.height=st.clientHeight*d;drawI();}
+function drawI(){const c=$('iDraw');const d=devicePixelRatio||1;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.width,c.height);const r=vidRectI();drawMarks(g,marks,(fx,fy)=>[r.x+fx*r.w,r.y+fy*r.h],Math.max(3,r.w/180));}
+function initDraw(){const c=$('iDraw');sizeIDraw();
+ const pt=e=>{const b=c.getBoundingClientRect(),r=vidRectI();return[clamp((e.clientX-b.left-r.x)/r.w,0,1),clamp((e.clientY-b.top-r.y)/r.h,0,1)];};
+ c.addEventListener('pointerdown',e=>{if(!$('remoteVideo').videoWidth)return;c.setPointerCapture(e.pointerId);cur={type:tool,pts:[pt(e)]};drawI();});
+ c.addEventListener('pointermove',e=>{if(!cur)return;const p=pt(e);if(tool==='pen')cur.pts.push(p);else cur.pts[1]=p;drawI();});
+ c.addEventListener('pointerup',()=>{if(!cur)return;if(cur.pts.length>1){cur.pts=cur.pts.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]);marks.push(cur);}cur=null;drawI();send({t:'marks',marks});});
+}
+function setTool(t){tool=t;document.querySelectorAll('.tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));}
+function undoMark(){marks.pop();drawI();send({t:'marks',marks});}
+function clearMarks(){marks=[];drawI();send({t:'marks',marks});}
 function sendPrompt(k){send({t:'prompt',key:k});}
 function remoteCapture(){send({t:'capture'});const b=$('iShoot');b.disabled=true;setTimeout(()=>b.disabled=false,1200);}
 function setViewBtns(){$('vR').classList.toggle('on',iOutline.view==='right');$('vL').classList.toggle('on',iOutline.view==='left');}
