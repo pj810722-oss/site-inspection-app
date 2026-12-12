@@ -1,7 +1,7 @@
 // Service Worker — every open fetches the latest version straight from the
 // server (bypassing the browser's 10-minute cache), so the same fixed URL
 // always shows the newest app. Falls back to the last copy only when offline.
-const VERSION = 'v96';
+const VERSION = 'v97';
 const CACHE = 'site-inspection-' + VERSION;
 
 self.addEventListener('install', () => self.skipWaiting());

@@ -88,6 +88,9 @@ body.vzoom .insp>div:first-child>.top{display:none!important}
 body.vzoom #stage{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-height:none;border-radius:0;aspect-ratio:auto!important;z-index:5}
 #zoomShoot{display:none}
 body.vzoom #zoomShoot{display:block;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:6}
+/* outline turned off for now */
+body.no-outline #ovl, body.no-outline #iOvl, body.no-outline #outlineCard{display:none!important}
+body.no-outline .camBar .grp{visibility:hidden}
 </style>
 </head>
 <body>
@@ -159,7 +162,7 @@ body.vzoom #zoomShoot{display:block;position:fixed;left:50%;bottom:16px;transfor
         </div>
         <button class="pri" style="width:100%;margin-top:10px" id="iShoot" onclick="remoteCapture()">📸 遠端拍照 Take photo</button>
       </div>
-      <div class="card">
+      <div class="card" id="outlineCard">
         <h2>外機框 Outline (VRF 1200×1700×600)</h2>
         <div class="row seg"><button id="vR" class="on" onclick="setView('right')">右視 Right</button><button id="vL" onclick="setView('left')">左視 Left</button>
           <button onclick="iSize(1/1.12)">−</button><button onclick="iSize(1.12)">＋</button></div>
@@ -184,6 +187,8 @@ body.vzoom #zoomShoot{display:block;position:fixed;left:50%;bottom:16px;transfor
 
 <script>
 const Q=new URLSearchParams(location.search);
+const SHOW_OUTLINE=false;
+if(!SHOW_OUTLINE)document.body.classList.add('no-outline');
 if(Q.get('embed'))document.body.classList.add('embed');
 const ROOM=(Q.get('room')||'').toUpperCase();
 const PREFIX='eco-oi-';
@@ -192,8 +197,8 @@ const $=id=>document.getElementById(id);
 const OUTLINE_RATIO=120/145;
 
 const T={
- zh:{title:'線上冷氣評估',hello:'您好！技術人員會透過視訊引導您拍攝室外機的擺放位置。',intro:'請到預計放室外機的地方。畫面上會有一台室外機的框線，請把框線對準想放的位置，技術人員會提示您移動，並替您拍照。',privacy:'技術人員會即時看到您的鏡頭畫面，但不會錄影；只有拍下的照片會傳給技術人員。',connecting:'連線中…',connected:'已連線',notfound:'找不到這個評估連線，請向技術人員確認連結。',start:'開始',planTitle:'室外機位置',planText:'紅色標記是技術人員建議放室外機的位置，請走到那裡。',pinLabel:'這裡',openCam:'打開相機',stepLabel:'步驟 1：室外機位置',pTitle:'把框線對準想放室外機的位置',pSub:'可拖動框線，用 ＋ / − 調大小',closer:'請靠近一點',back:'請往後退一點',left:'請往左移',right:'請往右移',steady:'請拿穩手機',good:'很好，保持不動',levelOk:'水平 ✓',levelBad:'請把手機拿直',sent:'已傳送 ✓',doneTitle:'完成，謝謝您！',doneText:'技術人員已收到照片，會再與您聯絡。',backCam:'回到相機',camErr:'無法開啟相機，請允許相機權限後重新整理。'},
- en:{title:'Online AC Inspection',hello:'Hi! Our technician will guide you by live video to photograph the outdoor unit location.',intro:'Please go to where the outdoor unit would be installed. An outline of the unit appears on screen — line it up with the spot, and the technician will guide you and take the photo.',privacy:'The technician sees your camera live, but nothing is recorded; only captured photos are sent.',connecting:'Connecting…',connected:'Connected',notfound:'Session not found. Please check the link with your technician.',start:'Start',planTitle:'Outdoor unit location',planText:'The red pin shows where the technician suggests the outdoor unit. Please go there.',pinLabel:'Here',openCam:'Open camera',stepLabel:'Step 1: Outdoor unit location',pTitle:'Line the outline up with the spot',pSub:'Drag the outline, use + / − to resize',closer:'Please move closer',back:'Please step back',left:'Please move left',right:'Please move right',steady:'Please hold steady',good:'Great, hold still',levelOk:'Level ✓',levelBad:'Hold phone upright',sent:'Sent ✓',doneTitle:'All done, thank you!',doneText:'The technician has your photos and will be in touch.',backCam:'Back to camera',camErr:'Cannot open camera. Allow camera access and reload.'}
+ zh:{title:'線上冷氣評估',hello:'您好！技術人員會透過視訊引導您拍攝室外機的擺放位置。',intro:'請到預計放室外機的地方，把鏡頭對準那個位置，技術人員會提示您移動，並替您拍照。',privacy:'技術人員會即時看到您的鏡頭畫面，但不會錄影；只有拍下的照片會傳給技術人員。',connecting:'連線中…',connected:'已連線',notfound:'找不到這個評估連線，請向技術人員確認連結。',start:'開始',planTitle:'室外機位置',planText:'紅色標記是技術人員建議放室外機的位置，請走到那裡。',pinLabel:'這裡',openCam:'打開相機',stepLabel:'步驟 1：室外機位置',pTitle:'請對準想放室外機的位置',pSub:'技術人員會提示您移動',closer:'請靠近一點',back:'請往後退一點',left:'請往左移',right:'請往右移',steady:'請拿穩手機',good:'很好，保持不動',levelOk:'水平 ✓',levelBad:'請把手機拿直',sent:'已傳送 ✓',doneTitle:'完成，謝謝您！',doneText:'技術人員已收到照片，會再與您聯絡。',backCam:'回到相機',camErr:'無法開啟相機，請允許相機權限後重新整理。'},
+ en:{title:'Online AC Inspection',hello:'Hi! Our technician will guide you by live video to photograph the outdoor unit location.',intro:'Please go to where the outdoor unit would be installed and point your camera at the spot. The technician will guide you and take the photo.',privacy:'The technician sees your camera live, but nothing is recorded; only captured photos are sent.',connecting:'Connecting…',connected:'Connected',notfound:'Session not found. Please check the link with your technician.',start:'Start',planTitle:'Outdoor unit location',planText:'The red pin shows where the technician suggests the outdoor unit. Please go there.',pinLabel:'Here',openCam:'Open camera',stepLabel:'Step 1: Outdoor unit location',pTitle:'Point the camera at the outdoor unit spot',pSub:'The technician will guide you',closer:'Please move closer',back:'Please step back',left:'Please move left',right:'Please move right',steady:'Please hold steady',good:'Great, hold still',levelOk:'Level ✓',levelBad:'Hold phone upright',sent:'Sent ✓',doneTitle:'All done, thank you!',doneText:'The technician has your photos and will be in touch.',backCam:'Back to camera',camErr:'Cannot open camera. Allow camera access and reload.'}
 };
 let lang=(navigator.language||'').startsWith('zh')?'zh':'en';
 const other=()=>lang==='zh'?'en':'zh';
@@ -274,7 +279,7 @@ async function custCapture(){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(v,0,0,W,H);
  const raw=c.toDataURL('image/jpeg',.82);
  const h=outline.fh*H,w=h*OUTLINE_RATIO;
- const img=await svgImg(vrfSVG(outline.view,'#FFD34D'));g.drawImage(img,outline.fx*W-w/2,outline.fy*H-h/2,w,h);
+ if(SHOW_OUTLINE){const img=await svgImg(vrfSVG(outline.view,'#FFD34D'));g.drawImage(img,outline.fx*W-w/2,outline.fy*H-h/2,w,h);}
  const marked=c.toDataURL('image/jpeg',.82);
  send({t:'photo',marked,raw,view:outline.view,at:Date.now()});
  const f=$('whiteFlash');f.style.opacity=.8;setTimeout(()=>f.style.opacity=0,120);
@@ -318,7 +323,7 @@ function remoteCapture(){send({t:'capture'});const b=$('iShoot');b.disabled=true
 function setViewBtns(){$('vR').classList.toggle('on',iOutline.view==='right');$('vL').classList.toggle('on',iOutline.view==='left');}
 function setView(v){iOutline.view=v;setViewBtns();layoutIOvl();send({t:'outline',view:v,fh:iOutline.fh});}
 function iSize(k){iOutline.fh=clamp(iOutline.fh*k,.12,.95);layoutIOvl();send({t:'outline',view:iOutline.view,fh:iOutline.fh});}
-function renderGal(){const g=$('gal');g.innerHTML='';photos.forEach((p,i)=>{const t=new Date(p.at).toLocaleTimeString();[['建議位置 Suggested',p.marked,'suggested'],['原圖 Original',p.raw,'original']].forEach(([lab,src,n])=>{const f=document.createElement('figure');f.innerHTML=`<img src="${src}" alt=""><figcaption><span>${lab} · ${t}</span><a href="${src}" download="outdoor-${n}-${p.at}.jpg">⬇</a></figcaption>`;f.querySelector('img').onclick=()=>{$('viewerImg').src=src;$('viewer').classList.remove('hide');};g.appendChild(f);});});}
+function renderGal(){const g=$('gal');g.innerHTML='';photos.forEach((p,i)=>{const t=new Date(p.at).toLocaleTimeString();(SHOW_OUTLINE?[['建議位置 Suggested',p.marked,'suggested'],['原圖 Original',p.raw,'original']]:[['照片 Photo',p.raw,'photo']]).forEach(([lab,src,n])=>{const f=document.createElement('figure');f.innerHTML=`<img src="${src}" alt=""><figcaption><span>${lab} · ${t}</span><a href="${src}" download="outdoor-${n}-${p.at}.jpg">⬇</a></figcaption>`;f.querySelector('img').onclick=()=>{$('viewerImg').src=src;$('viewer').classList.remove('hide');};g.appendChild(f);});});}
 async function shareLink(){const u=$('iLink').textContent;if(navigator.share){try{await navigator.share({title:'Online Inspection',text:'線上冷氣評估 Online AC inspection:',url:u});}catch(e){}}else copyLink();}
 function copyLink(){navigator.clipboard&&navigator.clipboard.writeText($('iLink').textContent);iStatus('已複製 Copied','ok');}
 function endSession(){send({t:'done'});}

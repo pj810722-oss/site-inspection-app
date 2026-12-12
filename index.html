@@ -3589,7 +3589,6 @@ function renderRemotePhotos() {
   const ph = remotePhotos();
   if (!ph.length) return '';
   return `<div class="res-section"><h4>📹 線上評估照片 Online Inspection Photos</h4>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">黃色框為建議的外機位置（VRF 1200×1700×600） Yellow outline = suggested outdoor unit position</div>
     <div class="photo-thumbs">${ph.map(p => `<div class="photo-thumb"><img src="${p.marked}"></div>`).join('')}</div>
     <button class="restart-btn" id="clearRemotePhotosBtn" style="margin-top:10px;">清除線上照片 Clear online photos</button></div>`;
 }
