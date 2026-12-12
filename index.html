@@ -2200,6 +2200,8 @@
   #livePanel { position: fixed; right: 12px; top: 12px; width: 360px; height: 78vh; z-index: 9999; display: flex; flex-direction: column;
     background: #0f1720; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.35); overflow: hidden; }
   #livePanel.big { width: 560px; height: 88vh; }
+  body.live-dock #livePanel { left: auto !important; right: 0 !important; top: 0 !important; width: 50vw; height: 50vh; height: 50dvh; border-radius: 0; box-shadow: none; border-left: 1px solid var(--line); }
+  body.live-dock .shell .qa-pane { height: 50vh !important; height: 50dvh !important; align-self: flex-end; }
   #livePanel.min { height: 40px !important; }
   #livePanel.min iframe { visibility: hidden; }
   #livePanel .lp-bar { height: 40px; flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px;
@@ -3552,23 +3554,25 @@ function renderScheduleItems() {
 
 function openLivePanel() {
   let w = document.getElementById('livePanel');
+  if (innerWidth >= 900) document.body.classList.add('live-dock');
   if (w) { w.style.display = 'flex'; w.classList.remove('min'); return; }
   w = document.createElement('div');
   w.id = 'livePanel';
   w.innerHTML = `<div class="lp-bar"><span>📹 Online Inspection</span><span class="lp-btns">
-      <button data-a="size" title="Size">⇲</button><button data-a="min" title="Minimise">—</button><button data-a="close" title="Close">✕</button></span></div>
+      <button data-a="dock" title="Dock / Float">◧</button><button data-a="size" title="Size">⇲</button><button data-a="min" title="Minimise">—</button><button data-a="close" title="Close">✕</button></span></div>
     <iframe src="live.html?embed=1" allow="camera; microphone; autoplay; clipboard-write; fullscreen"></iframe>`;
   document.body.appendChild(w);
   const bar = w.querySelector('.lp-bar');
   let d = null;
-  bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; d = { x: e.clientX, y: e.clientY, l: w.offsetLeft, t: w.offsetTop }; bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('button') || document.body.classList.contains('live-dock')) return; d = { x: e.clientX, y: e.clientY, l: w.offsetLeft, t: w.offsetTop }; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener('pointermove', e => { if (!d) return; w.style.left = Math.max(0, Math.min(innerWidth - 80, d.l + e.clientX - d.x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 40, d.t + e.clientY - d.y)) + 'px'; w.style.right = 'auto'; });
   bar.addEventListener('pointerup', () => d = null);
   w.querySelectorAll('.lp-btns button').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.a;
-    if (a === 'min') w.classList.toggle('min');
+    if (a === 'dock') document.body.classList.toggle('live-dock');
+    else if (a === 'min') { w.classList.toggle('min'); if (w.classList.contains('min')) document.body.classList.remove('live-dock'); }
     else if (a === 'size') w.classList.toggle('big');
-    else if (a === 'close') { if (confirm('End online inspection and close the video window?')) { w.remove(); render(); } }
+    else if (a === 'close') { if (confirm('End online inspection and close the video window?')) { w.remove(); document.body.classList.remove('live-dock'); render(); } }
   }));
 }
 window.addEventListener('storage', e => { if (e.key === 'oi-photos' && state.view === 'results') render(); });

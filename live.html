@@ -70,6 +70,14 @@ body.embed .card h2{font-size:15px}
 body.embed .code{font-size:20px}
 body.embed .cmds button{padding:9px 4px;font-size:13px}
 body.embed .backapp{display:none}
+@media(min-width:481px){
+ body.embed{overflow:hidden}
+ body.embed .insp{display:flex;gap:10px;height:100vh;padding:8px;max-width:none}
+ body.embed .insp>div:first-child{flex:0 0 auto;max-width:62%;display:flex;flex-direction:column;min-width:0}
+ body.embed #stage{height:calc(100vh - 52px);width:auto;max-width:100%;max-height:none;aspect-ratio:9/16;margin:0}
+ body.embed .insp>div:last-child{flex:1;min-width:0;overflow-y:auto;height:calc(100vh - 16px)}
+}
+
 </style>
 </head>
 <body>
