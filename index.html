@@ -2197,6 +2197,16 @@
   .qm-sys-sub { font-size: 10.5px; font-weight: 500; opacity: .75; }
   .qm-count-opts { flex-wrap: wrap; }
   .qm-count-opts .qm-opt { flex: 1 1 calc(33.33% - 8px); min-width: 70px; }
+  #livePanel { position: fixed; right: 12px; top: 12px; width: 360px; height: 78vh; z-index: 9999; display: flex; flex-direction: column;
+    background: #0f1720; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.35); overflow: hidden; }
+  #livePanel.big { width: 560px; height: 88vh; }
+  #livePanel.min { height: 40px !important; }
+  #livePanel.min iframe { visibility: hidden; }
+  #livePanel .lp-bar { height: 40px; flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px;
+    color: #fff; font-weight: 700; font-size: 14px; cursor: move; touch-action: none; background: #1a2533; }
+  #livePanel .lp-btns button { background: #2b3a4d; color: #fff; border: 0; border-radius: 8px; width: 32px; height: 28px; margin-left: 4px; font-size: 14px; }
+  #livePanel iframe { flex: 1; border: 0; width: 100%; background: #0f1720; }
+  @media (max-width: 600px) { #livePanel { width: calc(100vw - 24px); height: 60vh; } }
 </style>
 </head>
 <body>
@@ -3540,6 +3550,29 @@ function renderScheduleItems() {
     </div>`).join('');
 }
 
+function openLivePanel() {
+  let w = document.getElementById('livePanel');
+  if (w) { w.style.display = 'flex'; w.classList.remove('min'); return; }
+  w = document.createElement('div');
+  w.id = 'livePanel';
+  w.innerHTML = `<div class="lp-bar"><span>📹 Online Inspection</span><span class="lp-btns">
+      <button data-a="size" title="Size">⇲</button><button data-a="min" title="Minimise">—</button><button data-a="close" title="Close">✕</button></span></div>
+    <iframe src="live.html?embed=1" allow="camera; microphone; autoplay; clipboard-write; fullscreen"></iframe>`;
+  document.body.appendChild(w);
+  const bar = w.querySelector('.lp-bar');
+  let d = null;
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; d = { x: e.clientX, y: e.clientY, l: w.offsetLeft, t: w.offsetTop }; bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => { if (!d) return; w.style.left = Math.max(0, Math.min(innerWidth - 80, d.l + e.clientX - d.x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 40, d.t + e.clientY - d.y)) + 'px'; w.style.right = 'auto'; });
+  bar.addEventListener('pointerup', () => d = null);
+  w.querySelectorAll('.lp-btns button').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.a;
+    if (a === 'min') w.classList.toggle('min');
+    else if (a === 'size') w.classList.toggle('big');
+    else if (a === 'close') { if (confirm('End online inspection and close the video window?')) { w.remove(); render(); } }
+  }));
+}
+window.addEventListener('storage', e => { if (e.key === 'oi-photos' && state.view === 'results') render(); });
+
 function enOnly(t) {
   const out = String(t||'').replace(/[\u2E80-\u9FFF\u3000-\u303F\uFF00-\uFFEF]+/g,' ').replace(/\s+/g,' ').trim();
   return out || t;
@@ -3655,10 +3688,10 @@ function renderHub() {
     <div class="hub-step-block">
       <div class="hub-step-label">Step 3 　Online Inspection</div>
       <div style="padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-        <a href="live.html" target="_blank" rel="noopener" class="hub-mode-btn" style="text-decoration:none;flex:1;min-width:220px;display:block;">
+        <a href="#" onclick="openLivePanel();return false;" class="hub-mode-btn" style="text-decoration:none;flex:1;min-width:220px;display:block;">
           <div class="hub-mode-icon">📹</div>
           <div class="hub-mode-title">Start Online Inspection</div>
-          <div class="hub-mode-sub">Send the customer a link, see their camera live and capture the outdoor unit location remotely</div>
+          <div class="hub-mode-sub">Opens a floating video window — keep drawing your floor plan while you guide the customer</div>
         </a>
         <div style="font-size:13px;color:var(--muted);flex:1;min-width:200px;">${remotePhotoCount() ? `📷 ${remotePhotoCount()} remote photo(s) received — they will appear in the report.` : 'Photos received during an online inspection appear in the report automatically.'}</div>
       </div>

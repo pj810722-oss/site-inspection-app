@@ -61,6 +61,15 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 .gal a{color:var(--acc)}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:9}
 #viewer img{max-width:96vw;max-height:94vh}
+body.embed .insp{display:block;padding:8px}
+body.embed .insp h1{display:none}
+body.embed .insp>div>.top{margin-bottom:6px!important}
+body.embed #stage{max-height:42vh;border-radius:10px}
+body.embed .card{padding:10px;margin:8px 0}
+body.embed .card h2{font-size:15px}
+body.embed .code{font-size:20px}
+body.embed .cmds button{padding:9px 4px;font-size:13px}
+body.embed .backapp{display:none}
 </style>
 </head>
 <body>
@@ -145,7 +154,7 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
       <div class="card">
         <h2>收到的照片 Photos</h2>
         <div class="gal" id="gal"><span class="mut">尚無 None yet</span></div>
-        <button style="margin-top:10px" onclick="endSession()">結束 Finish</button> <a href="./" style="color:var(--acc);margin-left:10px">← 回主程式 Back to app</a>
+        <button style="margin-top:10px" onclick="endSession()">結束 Finish</button> <a class="backapp" href="./" style="color:var(--acc);margin-left:10px">← 回主程式 Back to app</a>
         <p class="mut">照片會自動加入主程式的報告 Photos are added to the app report automatically</p>
       </div>
     </div>
@@ -155,6 +164,7 @@ h1{font-size:22px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 8px}
 
 <script>
 const Q=new URLSearchParams(location.search);
+if(Q.get('embed'))document.body.classList.add('embed');
 const ROOM=(Q.get('room')||'').toUpperCase();
 const PREFIX='eco-oi-';
 const PEER_OPTS=Q.get('peerhost')?{host:Q.get('peerhost'),port:+(Q.get('peerport')||9000),path:'/',secure:false}:{};
