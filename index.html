@@ -3201,7 +3201,7 @@ let state = {
   wechatSummary: null, // editable text summary, generated lazily on first results view
   noteLists: {},       // questionId -> array of {category, text, photos:[dataURL]} confirmed entries
   noteDrafts: {},      // questionId -> {category, text} currently-being-typed entry (not yet confirmed)
-  summaryLang: 'zh',   // 'zh' | 'en' — which language the WeChat summary report is shown in
+  summaryLang: (window.UI_EN_ONLY===false?'zh':'en'),   // 'zh' | 'en' — which language the WeChat summary report is shown in
   manualFees: [],      // array of manually-added fee text strings
   manualFeeDraft: '',  // text currently being typed into the "add fee" input
 };
@@ -4441,7 +4441,7 @@ function renderResults() {
   const overall = overallCompletion();
 
   if (state.wechatSummary === undefined || state.wechatSummary === null) {
-    state.summaryLang = state.summaryLang || 'zh';
+    state.summaryLang = state.summaryLang || (window.UI_EN_ONLY===false?'zh':'en');
     state.wechatSummary = buildWeChatSummary(state.summaryLang);
   }
 
@@ -5866,6 +5866,64 @@ document.getElementById('calCancelBtn').addEventListener('click', () => {
       if (m !== 'form' && (fpBgImageSrc || fpBgImageSrc2) && typeof fpZoomToFit === 'function') fpZoomToFit();
     }, 80);
   });
+})();
+</script>
+<script>
+/* English-only display mode (toggle with the 中/EN button). Hides the Chinese half of bilingual labels. */
+(function(){
+  var KEY='ui-lang';
+  function on(){ try{ return (localStorage.getItem(KEY)||'en')==='en'; }catch(e){ return true; } }
+  window.UI_EN_ONLY = on();
+  var CJK=/[⺀-鿿　-〿＀-／：-＠［-｀｛-･]/;
+  var RUN=/[⺀-鿿　-〿＀-／：-＠［-｀｛-･]+/g;
+  function cleanLine(l){
+    if(!CJK.test(l)||!/[A-Za-z]{2}/.test(l)) return l;
+    var first=l.search(CJK), last=-1; for(var i=l.length-1;i>=0;i--){ if(CJK.test(l[i])){ last=i; break; } }
+    var tail=l.slice(last+1);
+    var m=tail.match(/[A-Za-z#⚠✓✕↺‹›→←📷📋💰📐📹⚡]/);
+    if(m && /[A-Za-z]{2}/.test(tail)){
+      tail=tail.slice(tail.indexOf(m[0])).replace(/^[0-9%]+\s*(?=[A-Za-z])/,function(x){return x;});
+      var lead=l.slice(0,first).replace(/\s+$/,'');
+      var lw=(lead.match(/[A-Za-z]+/)||[''])[0].toLowerCase(), tw=(tail.match(/[A-Za-z]+/)||[''])[0].toLowerCase();
+      if(lead && lw && lw===tw) lead='';
+      if(lead && !/[A-Za-z0-9]/.test(lead) && tail.indexOf(lead.trim())===0) lead='';
+      return (lead?lead+' ':'')+tail;
+    }
+    return l.replace(RUN,' ').replace(/[ \t]{2,}/g,' ');
+  }
+  function clean(t){
+    if(!t||!CJK.test(t)||!/[A-Za-z]{2}/.test(t)) return t;
+    if(t.split('\n').some(function(l){ return CJK.test(l)&&/[A-Za-z]{2}/.test(l); })){
+      var lead0=t.match(/^\s*/)[0], trail0=t.match(/\s*$/)[0];
+      return lead0+t.trim().split('\n').map(cleanLine).join('\n')+trail0;
+    }
+    var lead=t.match(/^\s*/)[0], trail=t.match(/\s*$/)[0];
+    var o=t.replace(RUN,' ').replace(/\(\s*\)/g,'').replace(/[ \t]{2,}/g,' ').replace(/^[\s\/|·:,-]+|[\s\/|·:,-]+$/g,'').replace(/\n[ \t]+/g,'\n');
+    return o ? lead+o+trail : t;
+  }
+  function walk(root){
+    if(!window.UI_EN_ONLY||!root) return;
+    if(root.nodeType===3){ var p=root.parentNode; if(p&&!/^(TEXTAREA|SCRIPT|STYLE)$/.test(p.nodeName)&&!(p.closest&&p.closest('[contenteditable],.no-en'))){ var n=clean(root.nodeValue); if(n!==root.nodeValue) root.nodeValue=n; } return; }
+    if(root.nodeName==='TEXTAREA'){ var ph=root.getAttribute('placeholder'); if(ph){ var q=clean(ph); if(q!==ph) root.setAttribute('placeholder',q);} return; }
+    if(root.nodeType!==1||/^(SCRIPT|STYLE)$/.test(root.nodeName)||(root.closest&&root.closest('.no-en'))) return;
+    ['placeholder','title','aria-label'].forEach(function(a){ var v=root.getAttribute&&root.getAttribute(a); if(v){ var n=clean(v); if(n!==v) root.setAttribute(a,n);} });
+    if(root.nodeName==='OPTION'){ var n=clean(root.textContent); if(n!==root.textContent) root.textContent=n; return; }
+    for(var c=root.firstChild;c;c=c.nextSibling) walk(c);
+  }
+  window.uiEnWalk=walk;
+  function start(){
+    walk(document.body);
+    new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type==='characterData') walk(m.target); else m.addedNodes.forEach(walk); }); })
+      .observe(document.body,{childList:true,subtree:true,characterData:true});
+    if(window.UI_LANG_BUTTON!==false){
+      var b=document.createElement('button'); b.className='no-en'; b.textContent=window.UI_EN_ONLY?'中 / EN':'EN only';
+      b.title='Switch language display';
+      b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:10000;padding:6px 10px;border-radius:10px;border:1px solid #c8d2e0;background:#fff;color:#334;font-size:12px;opacity:.75';
+      b.onclick=function(){ try{ localStorage.setItem(KEY, window.UI_EN_ONLY?'both':'en'); }catch(e){} location.reload(); };
+      document.body.appendChild(b);
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
 </body>
