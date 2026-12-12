@@ -74,11 +74,20 @@ body.embed .backapp{display:none}
 @media(min-width:481px){
  body.embed{overflow:hidden}
  body.embed .insp{display:flex;gap:10px;height:100vh;padding:8px;max-width:none}
- body.embed .insp>div:first-child{flex:0 0 auto;max-width:62%;display:flex;flex-direction:column;min-width:0}
- body.embed #stage{height:calc(100vh - 52px);width:auto;max-width:100%;max-height:none;aspect-ratio:9/16;margin:0}
- body.embed .insp>div:last-child{flex:1;min-width:0;overflow-y:auto;height:calc(100vh - 16px)}
+ body.embed .insp>div:first-child{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+ body.embed #stage{flex:1;width:100%!important;height:auto;max-height:none;aspect-ratio:auto!important;margin:0}
+ body.embed .insp>div:last-child{flex:0 0 210px;min-width:0;overflow-y:auto;height:calc(100vh - 16px)}
+ body.embed .cmds{grid-template-columns:1fr 1fr}
+ body.embed .link{display:none}
 }
 
+#zoomBtn{position:absolute;right:10px;top:10px;z-index:3;background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:6px 10px;font-size:16px}
+body.vzoom .insp{display:block!important;padding:0!important}
+body.vzoom .insp>div:last-child{display:none}
+body.vzoom .insp>div:first-child>.top{display:none!important}
+body.vzoom #stage{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-height:none;border-radius:0;aspect-ratio:auto!important;z-index:5}
+#zoomShoot{display:none}
+body.vzoom #zoomShoot{display:block;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:6}
 </style>
 </head>
 <body>
@@ -128,6 +137,7 @@ body.embed .backapp{display:none}
         <div class="empty" id="stageEmpty">等待客戶加入… Waiting for customer to join</div>
         <div id="iOvl"></div>
         <span id="iLvl" class="pill hide"></span>
+        <button id="zoomBtn" onclick="toggleZoom()" title="Enlarge video">⛶</button>
       </div>
     </div>
     <div>
@@ -169,6 +179,7 @@ body.embed .backapp{display:none}
     </div>
   </div>
 </div>
+<button id="zoomShoot" class="pri" onclick="remoteCapture()">📸 遠端拍照 Take photo</button>
 <div id="viewer" class="hide" onclick="this.classList.add('hide')"><img id="viewerImg" alt=""></div>
 
 <script>
@@ -292,7 +303,7 @@ function initInspector(){
  window.addEventListener('resize',()=>{fitStage();layoutIOvl();});
 }
 function renderIPlan(){plan=iPlan;renderPlan('iPlanBox','iPlanImg');}
-function fitStage(){const v=$('remoteVideo');if(v.videoWidth)$('stage').style.aspectRatio=v.videoWidth+'/'+v.videoHeight;}
+function fitStage(){const v=$('remoteVideo');if(v.videoWidth)if(!document.body.classList.contains('embed'))$('stage').style.aspectRatio=v.videoWidth+'/'+v.videoHeight;}
 function layoutIOvl(){const v=$('remoteVideo'),st=$('stage');if(!v.videoWidth)return;const W=st.clientWidth,H=st.clientHeight;const s=Math.min(W/v.videoWidth,H/v.videoHeight);const w=v.videoWidth*s,h=v.videoHeight*s,x=(W-w)/2,y=(H-h)/2;const oh=iOutline.fh*h,ow=oh*OUTLINE_RATIO;const o=$('iOvl');o.style.width=ow+'px';o.style.height=oh+'px';o.style.left=(x+iOutline.fx*w-ow/2)+'px';o.style.top=(y+iOutline.fy*h-oh/2)+'px';o.innerHTML=vrfSVG(iOutline.view,'#FFD34D');}
 function onInspMsg(m){
  if(m.t==='hello')iStatus('客戶已連線 Connected ('+m.lang+')','ok');
@@ -301,6 +312,7 @@ function onInspMsg(m){
  else if(m.t==='photo'){photos.unshift(m);renderGal();saveForReport(m);}
 }
 function saveForReport(m){const im=new Image();im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{const a=JSON.parse(localStorage.getItem('oi-photos')||'[]');a.unshift({marked:c.toDataURL('image/jpeg',.7),at:m.at,view:m.view});while(a.length>6)a.pop();localStorage.setItem('oi-photos',JSON.stringify(a));}catch(e){}};im.src=m.marked;}
+function toggleZoom(){document.body.classList.toggle('vzoom');setTimeout(layoutIOvl,50);}
 function sendPrompt(k){send({t:'prompt',key:k});}
 function remoteCapture(){send({t:'capture'});const b=$('iShoot');b.disabled=true;setTimeout(()=>b.disabled=false,1200);}
 function setViewBtns(){$('vR').classList.toggle('on',iOutline.view==='right');$('vL').classList.toggle('on',iOutline.view==='left');}
